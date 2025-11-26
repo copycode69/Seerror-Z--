@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Advanced AI-powered facial recognition authentication system with liveness detection and continuous verification">
+    <title>Face Recognition Authentication System - Secure AI-Powered Access</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #00ff88;
+            --secondary-color: #65c2d4ff;
+            --bg-dark: #000000;
+            --bg-gradient: linear-gradient(135deg, #000000 25%, #001f0d, #00261a, #000000 75%);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            color: #fff;
+            overflow-x: hidden;
+            line-height: 1.6;
+            position: relative;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                45deg, 
+                transparent 0px, 
+                transparent 2px, 
+                rgba(0, 230, 118, 0.03) 2px,
+                rgba(0, 230, 118, 0.03) 4px
+            );
+            background-size: 40px 40px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: 
+                linear-gradient(135deg, rgba(0, 8, 8, 0.98) 0%, rgba(0, 12, 8, 0.95) 50%, rgba(0, 8, 8, 0.98) 100%);
+            border-bottom: 2px solid var(--primary-color);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+            padding: 1rem 2rem;
+        }
+
+        nav::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--primary-color), var(--secondary-color), var(--primary-color), transparent);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--primary-color);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .nav-btn {
+            padding: 10px 24px;
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            border-left: 3px solid rgba(0, 255, 136, 0.6);
+            background: rgba(0, 8, 8, 0.7);
+            color: var(--primary-color);
+            text-decoration: none;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 20, 10, 0.8);
+            border-left-color: var(--primary-color);
+            border-left-width: 4px;
+            transform: translateX(4px);
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 120px 2rem 4rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero-content {
+            max-width: 900px;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 1.5rem;
+            text-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+            line-height: 1.2;
+        }
+
+        .hero .tagline {
+            font-size: 1.5rem;
+            color: rgba(255, 255, 255, 0.9);
+            font-family: 'Fira Code', monospace;
+            letter-spacing: 2px;
+            margin-bottom: 2rem;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.8;
+            margin-bottom: 3rem;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 18px 40px;
+            border-radius: 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            border-left: 3px solid rgba(0, 255, 136, 0.6);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-family: 'Fira Code', monospace;
+            background: rgba(0, 8, 8, 0.7);
+            color: var(--primary-color);
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 1.1rem;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.1),
+                0 0 15px rgba(0, 255, 136, 0.15);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+            min-width: 220px;
+        }
+
+        .btn:hover {
+            background: rgba(0, 20, 10, 0.8);
+            border-left-color: var(--primary-color);
+            border-left-width: 4px;
+            color: #00ffcc;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.3),
+                0 0 30px rgba(0, 255, 136, 0.3);
+            transform: translateX(4px);
+        }
+
+        .btn i {
+            color: var(--secondary-color);
+            transition: color 0.3s ease;
+            font-size: 1.2rem;
+        }
+
+        .btn:hover i {
+            color: var(--primary-color);
+        }
+
+        .btn-primary {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background: rgba(0, 255, 136, 0.2);
+        }
+
+        /* Section Styles */
+        section {
+            padding: 5rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-align: center;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.1rem;
+            margin-bottom: 4rem;
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .feature-card {
+            background: 
+                linear-gradient(135deg, rgba(0, 8, 8, 0.98) 0%, rgba(0, 12, 8, 0.95) 50%, rgba(0, 8, 8, 0.98) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 255, 136, 0.03) 2px,
+                    rgba(0, 255, 136, 0.03) 4px
+                );
+            border: 2px solid var(--primary-color);
+            box-shadow: 
+                0 0 0 2px rgba(0, 255, 136, 0.4),
+                0 0 60px rgba(0, 255, 136, 0.2),
+                inset 0 0 50px rgba(0, 0, 0, 0.8);
+            padding: 2.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--primary-color), var(--secondary-color), var(--primary-color), transparent);
+            z-index: 101;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary-color);
+            box-shadow: 
+                0 0 0 2px rgba(0, 255, 136, 0.4),
+                0 0 80px rgba(0, 255, 136, 0.3),
+                inset 0 0 50px rgba(0, 0, 0, 0.8);
+        }
+
+        .feature-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+        }
+
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            position: relative;
+            z-index: 2;
+        }
+
+        .feature-card p {
+            color: #ffffff;
+            margin-bottom: 1.5rem;
+            line-height: 1.7;
+            font-family: 'Fira Code', monospace;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Stats Section */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            font-family: 'Fira Code', monospace;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        /* How It Works */
+        .how-it-works {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .step-card {
+            background: rgba(0, 20, 10, 0.5);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .step-number {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            background: var(--primary-color);
+            color: #000;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            font-size: 1.2rem;
+        }
+
+        .step-card h4 {
+            color: var(--primary-color);
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .step-card p {
+            color: rgba(255, 255, 255, 0.9);
+            font-family: 'Fira Code', monospace;
+            line-height: 1.6;
+        }
+
+        /* Info Section */
+        .info-section {
+            background: 
+                linear-gradient(135deg, rgba(0, 8, 8, 0.98) 0%, rgba(0, 12, 8, 0.95) 50%, rgba(0, 8, 8, 0.98) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 255, 136, 0.03) 2px,
+                    rgba(0, 255, 136, 0.03) 4px
+                );
+            border: 2px solid var(--primary-color);
+            box-shadow: 
+                0 0 0 2px rgba(0, 255, 136, 0.4),
+                0 0 60px rgba(0, 255, 136, 0.2),
+                inset 0 0 50px rgba(0, 0, 0, 0.8);
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--primary-color), var(--secondary-color), var(--primary-color), transparent);
+            z-index: 101;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .info-section ul {
+            list-style: none;
+            padding: 0;
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .info-section li {
+            color: #ffffff;
+            line-height: 1.8;
+            padding-left: 2rem;
+            font-family: 'Fira Code', monospace;
+            position: relative;
+        }
+
+        .info-section li::before {
+            content: '▹';
+            position: absolute;
+            left: 0;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        /* Footer */
+        footer {
+            background: rgba(0, 8, 8, 0.95);
+            border-top: 2px solid var(--primary-color);
+            padding: 3rem 2rem;
+            text-align: center;
+            margin-top: 5rem;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-link {
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+            transition: color 0.3s ease;
+        }
+
+        .footer-link:hover {
+            color: var(--primary-color);
+        }
+
+        .footer-copyright {
+            color: rgba(255, 255, 255, 0.5);
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            nav {
+                padding: 1rem;
+            }
+
+            .nav-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .nav-links {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero .tagline {
+                font-size: 1.2rem;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .features-grid,
+            .stats-grid,
+            .how-it-works {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <a href="#" class="logo">
+                <i class="fas fa-shield-alt"></i>
+                FACE AUTH
+            </a>
+            <div class="nav-links">
+                <a href="#features" class="nav-link">Features</a>
+                <a href="#how-it-works" class="nav-link">How It Works</a>
+                <a href="#about" class="nav-link">About</a>
+                <a href="login.html" class="nav-btn">Login</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Secure Authentication</h1>
+            <div class="tagline">AI-Powered Facial Recognition System</div>
+            <p>
+                Experience next-generation security with advanced facial recognition technology. 
+                Register your face once and authenticate seamlessly with liveness detection 
+                and continuous verification modes for maximum protection.
+            </p>
+            <div class="hero-buttons">
+                <a href="registration.html" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i>
+                    Register Face
+                </a>
+                <a href="login.html" class="btn">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Login Now
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">99.9%</div>
+                <div class="stat-label">Accuracy Rate</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">&lt;2s</div>
+                <div class="stat-label">Authentication Time</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">128D</div>
+                <div class="stat-label">Facial Embedding</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">24/7</div>
+                <div class="stat-label">Continuous Monitoring</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features">
+        <h2 class="section-title">Key Features</h2>
+        <p class="section-subtitle">Advanced security technology for modern authentication needs</p>
+        
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <h3>Face Registration</h3>
+                <p>
+                    Register your face with advanced liveness detection including blink detection 
+                    and head movement verification. Our system extracts comprehensive facial features 
+                    for secure authentication.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-sign-in-alt"></i>
+                </div>
+                <h3>Standard Login</h3>
+                <p>
+                    Quick and secure one-time authentication. Simply look at the camera and gain 
+                    instant access with our advanced face matching algorithm powered by 128-dimensional 
+                    facial embeddings.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h3>High Security Mode</h3>
+                <p>
+                    Continuous verification mode for maximum security. System monitors your presence 
+                    every 5 seconds with automatic logout if face is not detected for 30 seconds. 
+                    Perfect for sensitive operations.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <h3>Encrypted Storage</h3>
+                <p>
+                    All facial data is encrypted using Fernet symmetric encryption before storing 
+                    in Firestore. Your biometric data remains secure and private at all times.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-eye"></i>
+                </div>
+                <h3>Liveness Detection</h3>
+                <p>
+                    Advanced anti-spoofing technology detects real faces vs photos or videos. 
+                    Blink detection and head movement analysis ensure only live faces are accepted.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <h3>AI-Powered</h3>
+                <p>
+                    Powered by advanced machine learning algorithms and MediaPipe face detection. 
+                    Extracts detailed facial features including eyes, face structure, ears, and contours 
+                    for accurate identification.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works">
+        <h2 class="section-title">How It Works</h2>
+        <p class="section-subtitle">Simple three-step process to secure authentication</p>
+        
+        <div class="how-it-works">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <h4>Register</h4>
+                <p>
+                    Capture your face with liveness detection. Our system extracts comprehensive 
+                    facial features and generates a unique 128-dimensional embedding.
+                </p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <h4>Authenticate</h4>
+                <p>
+                    Look at the camera for quick verification. Our AI compares your face with 
+                    stored embeddings in real-time for instant access.
+                </p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <h4>Secure</h4>
+                <p>
+                    Choose standard login or high-security mode with continuous verification. 
+                    Your data is encrypted and stored securely in Firestore.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- System Features Section -->
+    <section id="about">
+        <h2 class="section-title">System Capabilities</h2>
+        <p class="section-subtitle">Comprehensive facial recognition technology</p>
+        
+        <div class="info-section">
+            <ul>
+                <li>Live photo capture with liveness detection</li>
+                <li>Blink detection and head movement verification</li>
+                <li>Advanced facial feature extraction</li>
+                <li>Eyes landmarks & patterns analysis</li>
+                <li>Face structure geometry calculation</li>
+                <li>Ears shape & position estimation</li>
+                <li>All facial edges & contours extraction</li>
+                <li>128-dimensional facial embedding generation</li>
+                <li>Encrypted image storage in Firestore</li>
+                <li>Two authentication modes available</li>
+                <li>Continuous verification every 5 seconds</li>
+                <li>30-second auto-logout protection</li>
+                <li>Real-time face detection and matching</li>
+                <li>High accuracy face comparison algorithm</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-links">
+                <a href="index.html" class="footer-link">Home</a>
+                <a href="registration.html" class="footer-link">Register</a>
+                <a href="login.html" class="footer-link">Login</a>
+                <a href="#features" class="footer-link">Features</a>
+                <a href="#how-it-works" class="footer-link">How It Works</a>
+            </div>
+            <div class="footer-copyright">
+                <p>© 2025 Face Recognition Authentication System</p>
+                <p style="margin-top: 0.5rem;">Powered by FastAPI & AI Technology</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

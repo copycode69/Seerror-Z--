@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Registration System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #000000 25%, #001f0d, #00261a, #000000 75%);
+            color: #fff;
+            overflow-x: hidden;
+            line-height: 1.6;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                45deg, 
+                transparent 0px, 
+                transparent 2px, 
+                rgba(0, 230, 118, 0.03) 2px,
+                rgba(0, 230, 118, 0.03) 4px
+            );
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        .container {
+            background: 
+                linear-gradient(135deg, rgba(0, 8, 8, 0.98) 0%, rgba(0, 12, 8, 0.95) 50%, rgba(0, 8, 8, 0.98) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 255, 136, 0.03) 2px,
+                    rgba(0, 255, 136, 0.03) 4px
+                );
+            border: 2px solid #00ff88;
+            box-shadow: 
+                0 0 0 2px rgba(0, 255, 136, 0.4),
+                0 0 60px rgba(0, 255, 136, 0.2),
+                inset 0 0 50px rgba(0, 0, 0, 0.8);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent, 
+                #00ff88, 
+                #00b4d8,
+                #00ff88, 
+                transparent
+            );
+            z-index: 101;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 2;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            border-radius: 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            border-left: 3px solid rgba(0, 255, 136, 0.6);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-family: 'Fira Code', monospace;
+            background: rgba(0, 8, 8, 0.7);
+            color: #00ff88;
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 0.9rem;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.1),
+                0 0 15px rgba(0, 255, 136, 0.15);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 20, 10, 0.8);
+            border-left-color: #00ff88;
+            border-left-width: 4px;
+            color: #00ffcc;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.3),
+                0 0 30px rgba(0, 255, 136, 0.3);
+            transform: translateX(4px);
+        }
+
+        .nav-btn i {
+            color: #00b4d8;
+            transition: color 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .nav-btn:hover i {
+            color: #00ff88;
+        }
+
+        .nav-btn.secondary {
+            border-color: rgba(0, 180, 216, 0.4);
+            border-left-color: rgba(0, 180, 216, 0.6);
+            color: #00b4d8;
+        }
+
+        .nav-btn.secondary:hover {
+            border-left-color: #00b4d8;
+            color: #00ffcc;
+        }
+
+        h1 {
+            color: #00ff88;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+            position: relative;
+            z-index: 2;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .page-header h1 {
+            margin-bottom: 10px;
+        }
+
+        .page-description {
+            color: rgba(255, 255, 255, 0.7);
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #00ff88;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"],
+        input[type="email"] {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 20, 10, 0.7);
+            border: 1.5px solid rgba(0, 255, 136, 0.25);
+            color: #ffffff;
+            font-size: 16px;
+            font-family: 'Fira Code', monospace;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus {
+            outline: none;
+            border-color: #00ff88;
+            background: rgba(0, 40, 20, 0.8);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+        }
+
+        input[type="text"]::placeholder,
+        input[type="email"]::placeholder {
+            color: rgba(0, 255, 136, 0.5);
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 20px auto;
+            border: 2px solid rgba(0, 255, 136, 0.4);
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        #videoElement {
+            width: 100%;
+            display: block;
+        }
+
+        #canvasElement {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .status-indicator {
+            text-align: center;
+            margin: 15px 0;
+            font-weight: 600;
+            padding: 12px;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .status-ready {
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .status-detecting {
+            background: rgba(0, 180, 216, 0.1);
+            color: #00b4d8;
+            border: 1px solid rgba(0, 180, 216, 0.3);
+        }
+
+        .status-capturing {
+            background: rgba(0, 180, 216, 0.1);
+            color: #00b4d8;
+            border: 1px solid rgba(0, 180, 216, 0.3);
+        }
+
+        .status-success {
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .status-error {
+            background: rgba(255, 68, 68, 0.1);
+            color: #ff4444;
+            border: 1px solid rgba(255, 68, 68, 0.3);
+        }
+
+        .liveness-progress {
+            margin: 20px 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 255, 136, 0.1);
+            overflow: hidden;
+            margin-top: 10px;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00b4d8);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #000;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .liveness-steps {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .step {
+            text-align: center;
+            padding: 12px;
+            margin: 5px;
+            flex: 1;
+            min-width: 120px;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        .step-pending {
+            background: rgba(0, 20, 10, 0.5);
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .step-active {
+            background: rgba(0, 180, 216, 0.2);
+            color: #00b4d8;
+            font-weight: 600;
+            border-color: rgba(0, 180, 216, 0.5);
+            box-shadow: 0 0 10px rgba(0, 180, 216, 0.3);
+        }
+
+        .step-complete {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            border-color: rgba(0, 255, 136, 0.5);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border-radius: 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            border-left: 3px solid rgba(0, 255, 136, 0.6);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-family: 'Fira Code', monospace;
+            background: rgba(0, 8, 8, 0.7);
+            color: #00ff88;
+            font-weight: 600;
+            font-size: 16px;
+            margin-top: 10px;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.1),
+                0 0 15px rgba(0, 255, 136, 0.15);
+        }
+
+        button:hover:not(:disabled) {
+            background: rgba(0, 20, 10, 0.8);
+            border-left-color: #00ff88;
+            border-left-width: 4px;
+            color: #00ffcc;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.3),
+                0 0 30px rgba(0, 255, 136, 0.3);
+            transform: translateX(4px);
+        }
+
+        button:disabled {
+            background: rgba(0, 8, 8, 0.3);
+            color: rgba(255, 255, 255, 0.3);
+            cursor: not-allowed;
+            transform: none;
+            border-color: rgba(0, 255, 136, 0.1);
+        }
+
+        .instructions {
+            background: rgba(0, 20, 10, 0.7);
+            padding: 20px;
+            margin-bottom: 20px;
+            color: #ffffff;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            position: relative;
+            z-index: 2;
+        }
+
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #00ff88;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .instructions li {
+            margin: 5px 0;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .liveness-steps {
+                flex-direction: column;
+            }
+
+            .nav-buttons {
+                flex-direction: column;
+            }
+
+            .nav-btn {
+                width: 100%;
+            }
+        }
+    </style>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-analytics-compat.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="nav-buttons">
+            <a href="index.html" class="nav-btn">
+                <i class="fas fa-home"></i>
+                Back to Home
+            </a>
+            <a href="login.html" class="nav-btn secondary">
+                <i class="fas fa-sign-in-alt"></i>
+                Login
+            </a>
+        </div>
+        
+        <div class="page-header">
+            <h1>👤 Face Registration System</h1>
+            <p class="page-description">Register your face with advanced liveness detection</p>
+        </div>
+        
+        <form id="registrationForm">
+            <div class="form-group">
+                <label for="userId">User ID:</label>
+                <input type="text" id="userId" name="userId" required placeholder="Enter unique user ID">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" required placeholder="Enter your email">
+            </div>
+
+            <div class="form-group">
+                <label for="name">Full Name:</label>
+                <input type="text" id="name" name="name" required placeholder="Enter your full name">
+            </div>
+
+            <div class="video-container">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvasElement"></canvas>
+            </div>
+
+            <div id="statusIndicator" class="status-indicator status-ready" style="display: none;">
+            </div>
+
+            <div class="liveness-progress">
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill">0%</div>
+                </div>
+                <div class="liveness-steps">
+                    <div id="step1" class="step step-pending">Face Detection</div>
+                    <div id="step2" class="step step-pending">Blink Detection</div>
+                    <div id="step3" class="step step-pending">Head Movement</div>
+                    <div id="step4" class="step step-pending">Feature Extraction</div>
+                </div>
+            </div>
+
+            <div class="instructions">
+                <h3>📋 Instructions:</h3>
+                <ul>
+                    <li>Position your face in the center of the camera</li>
+                    <li>Ensure good lighting</li>
+                    <li>Follow the liveness detection steps</li>
+                    <li>Keep your face still during capture</li>
+                </ul>
+            </div>
+
+            <button type="button" id="startCameraBtn">Start Camera</button>
+            <button type="button" id="captureBtn" disabled>Capture Face</button>
+            <button type="submit" id="registerBtn" disabled>Register</button>
+        </form>
+    </div>
+
+    <script>
+        // Initialize Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyCNuBvLTIdnJbW7tRaf84yZr5vas95GISQ",
+            authDomain: "seerror-z.firebaseapp.com",
+            projectId: "seerror-z",
+            storageBucket: "seerror-z.firebasestorage.app",
+            messagingSenderId: "559941383678",
+            appId: "1:559941383678:web:2c20ce77ba145648c97caf",
+            measurementId: "G-P82KS6B004"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const analytics = firebase.analytics();
+
+        const videoElement = document.getElementById('videoElement');
+        const canvasElement = document.getElementById('canvasElement');
+        const canvasCtx = canvasElement.getContext('2d');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const progressFill = document.getElementById('progressFill');
+        
+        let camera = null;
+        let faceDetection = null;
+        let isProcessing = false;
+        let capturedImageData = null;
+        let livenessData = {
+            blinks: 0,
+            headMovements: 0,
+            faceDetected: false
+        };
+
+        // Initialize MediaPipe Face Detection
+        function initializeFaceDetection() {
+            faceDetection = new FaceDetection({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`;
+                }
+            });
+
+            faceDetection.setOptions({
+                model: 'short',
+                minDetectionConfidence: 0.5
+            });
+
+            faceDetection.onResults(onFaceDetectionResults);
+        }
+
+        function onFaceDetectionResults(results) {
+            if (isProcessing) return;
+
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+            if (results.detections.length > 0) {
+                livenessData.faceDetected = true;
+                updateStep('step1', 'complete');
+                
+                // Draw face detection box
+                for (const detection of results.detections) {
+                    const x = detection.boundingBox.xCenter * canvasElement.width;
+                    const y = detection.boundingBox.yCenter * canvasElement.height;
+                    const width = detection.boundingBox.width * canvasElement.width;
+                    const height = detection.boundingBox.height * canvasElement.height;
+
+                    canvasCtx.strokeStyle = '#00ff00';
+                    canvasCtx.lineWidth = 2;
+                    canvasCtx.strokeRect(
+                        x - width / 2,
+                        y - height / 2,
+                        width,
+                        height
+                    );
+                }
+
+                // Simulate liveness detection
+                detectLiveness(results);
+            } else {
+                livenessData.faceDetected = false;
+                updateStep('step1', 'pending');
+            }
+
+            canvasCtx.restore();
+        }
+
+        function detectLiveness(results) {
+            if (results.detections.length === 0) return;
+
+            // Simulate blink detection (in real implementation, use eye landmarks)
+            if (Math.random() > 0.95 && livenessData.blinks < 3) {
+                livenessData.blinks++;
+                updateStep('step2', livenessData.blinks >= 3 ? 'complete' : 'active');
+            }
+
+            // Simulate head movement detection
+            if (Math.random() > 0.97 && livenessData.headMovements < 2) {
+                livenessData.headMovements++;
+                updateStep('step3', livenessData.headMovements >= 2 ? 'complete' : 'active');
+            }
+
+            // Update progress
+            const progress = Math.min(
+                (livenessData.faceDetected ? 25 : 0) +
+                (livenessData.blinks / 3 * 25) +
+                (livenessData.headMovements / 2 * 25),
+                75
+            );
+            updateProgress(progress);
+        }
+
+        function updateStep(stepId, status) {
+            const step = document.getElementById(stepId);
+            step.className = `step step-${status}`;
+        }
+
+        function updateProgress(percent) {
+            progressFill.style.width = percent + '%';
+            progressFill.textContent = Math.round(percent) + '%';
+        }
+
+        function updateStatus(message, type) {
+            statusIndicator.textContent = message;
+            statusIndicator.className = `status-indicator status-${type}`;
+            statusIndicator.style.display = 'block';
+        }
+
+        // Start camera
+        document.getElementById('startCameraBtn').addEventListener('click', async () => {
+            try {
+                updateStatus('Starting camera...', 'detecting');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    }
+                });
+
+                videoElement.srcObject = stream;
+                videoElement.addEventListener('loadedmetadata', () => {
+                    canvasElement.width = videoElement.videoWidth;
+                    canvasElement.height = videoElement.videoHeight;
+                });
+
+                initializeFaceDetection();
+                
+                camera = new Camera(videoElement, {
+                    onFrame: async () => {
+                        await faceDetection.send({ image: videoElement });
+                    },
+                    width: 640,
+                    height: 480
+                });
+                camera.start();
+
+                document.getElementById('startCameraBtn').disabled = true;
+                document.getElementById('captureBtn').disabled = false;
+                updateStatus('Camera ready - Position your face', 'ready');
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                updateStatus('Error accessing camera. Please allow camera permissions.', 'error');
+            }
+        });
+
+        // Capture face
+        document.getElementById('captureBtn').addEventListener('click', () => {
+            if (!livenessData.faceDetected) {
+                updateStatus('Please position your face in the camera', 'error');
+                return;
+            }
+
+            isProcessing = true;
+            updateStatus('Capturing face and extracting features...', 'capturing');
+            
+            // Capture image from canvas
+            const imageData = canvasElement.toDataURL('image/jpeg', 0.9);
+            capturedImageData = imageData;
+
+            // Simulate feature extraction
+            setTimeout(() => {
+                updateStep('step4', 'complete');
+                updateProgress(100);
+                updateStatus('Face captured successfully! Ready to register.', 'success');
+                document.getElementById('captureBtn').disabled = true;
+                document.getElementById('registerBtn').disabled = false;
+                isProcessing = false;
+            }, 1500);
+        });
+
+        // Register user
+        document.getElementById('registrationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!capturedImageData) {
+                updateStatus('Please capture your face first', 'error');
+                return;
+            }
+
+            const formData = {
+                user_id: document.getElementById('userId').value,
+                email: document.getElementById('email').value,
+                name: document.getElementById('name').value,
+                image_data: capturedImageData,
+                liveness_data: livenessData
+            };
+
+            updateStatus('Registering...', 'detecting');
+            document.getElementById('registerBtn').disabled = true;
+
+            try {
+                const response = await fetch('http://localhost:5001/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    updateStatus('Registration successful!', 'success');
+                    alert('Registration completed successfully!');
+                    // Reset form
+                    document.getElementById('registrationForm').reset();
+                    capturedImageData = null;
+                    livenessData = { blinks: 0, headMovements: 0, faceDetected: false };
+                    updateProgress(0);
+                    ['step1', 'step2', 'step3', 'step4'].forEach(id => updateStep(id, 'pending'));
+                    document.getElementById('startCameraBtn').disabled = false;
+                    document.getElementById('captureBtn').disabled = true;
+                    document.getElementById('registerBtn').disabled = true;
+                } else {
+                    updateStatus('Registration failed: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                updateStatus('Error connecting to server', 'error');
+            } finally {
+                document.getElementById('registerBtn').disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
+

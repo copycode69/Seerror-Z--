@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Face Authentication System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #000000 25%, #001f0d, #00261a, #000000 75%);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                45deg, 
+                transparent 0px, 
+                transparent 2px, 
+                rgba(0, 230, 118, 0.03) 2px,
+                rgba(0, 230, 118, 0.03) 4px
+            );
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 230, 118, 0.2);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #00e676;
+        }
+
+        .user-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-info {
+            text-align: right;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .user-email {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .logout-btn {
+            background: rgba(255, 59, 48, 0.2);
+            border: 1px solid rgba(255, 59, 48, 0.5);
+            color: #ff3b30;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 59, 48, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .welcome-section {
+            background: rgba(0, 230, 118, 0.1);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .welcome-section h2 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: #00e676;
+        }
+
+        .welcome-section p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(0, 230, 118, 0.2);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: rgba(0, 230, 118, 0.5);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 230, 118, 0.2);
+        }
+
+        .stat-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stat-card-title {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card-icon {
+            font-size: 1.5rem;
+            color: #00e676;
+        }
+
+        .stat-card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #00e676;
+        }
+
+        .stat-card-change {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 0.5rem;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .card {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(0, 230, 118, 0.2);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(0, 230, 118, 0.2);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #00e676;
+        }
+
+        .card-action {
+            color: #00e676;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: color 0.3s ease;
+        }
+
+        .card-action:hover {
+            color: #00ff88;
+        }
+
+        .task-list {
+            list-style: none;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            background: rgba(0, 230, 118, 0.05);
+            border: 1px solid rgba(0, 230, 118, 0.1);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .task-item:hover {
+            background: rgba(0, 230, 118, 0.1);
+            border-color: rgba(0, 230, 118, 0.3);
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #00e676;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-title {
+            font-weight: 500;
+            color: #fff;
+            margin-bottom: 0.25rem;
+        }
+
+        .task-description {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid #00e676;
+            background: rgba(0, 230, 118, 0.05);
+            border-radius: 4px;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0, 230, 118, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #00e676;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-weight: 500;
+            color: #fff;
+            margin-bottom: 0.25rem;
+        }
+
+        .activity-time {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .action-btn {
+            background: rgba(0, 230, 118, 0.1);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+            color: #00e676;
+            padding: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .action-btn:hover {
+            background: rgba(0, 230, 118, 0.2);
+            border-color: rgba(0, 230, 118, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .action-btn i {
+            font-size: 1.5rem;
+        }
+
+        .action-btn span {
+            font-size: 0.875rem;
+        }
+
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .user-section {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: rgba(0, 230, 118, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+        <div class="user-section">
+            <div class="user-info">
+                <div class="user-name" id="userName">Loading...</div>
+                <div class="user-email" id="userEmail">Loading...</div>
+            </div>
+            <button class="logout-btn" id="logoutBtn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+            <button class="logout-btn" id="sessionCloseBtn" onclick="closeSession()" style="display: none; background: rgba(255, 193, 7, 0.2); border-color: rgba(255, 193, 7, 0.5); color: #ffc107;">
+                <i class="fas fa-times-circle"></i> Close Session
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Welcome Section (shown in both modes) -->
+        <div class="welcome-section" id="standardWelcomeSection">
+            <h2>Welcome back, <span id="welcomeName">User</span>! 👋</h2>
+            <p>You're successfully authenticated. Here's your workspace.</p>
+            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(0, 230, 118, 0.2);">
+                <div style="display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; font-size: 0.9rem;">
+                    <div><strong style="color: #00e676;">Email:</strong> <span id="welcomeEmail">-</span></div>
+                    <div><strong style="color: #00e676;">User ID:</strong> <span id="welcomeUserId">-</span></div>
+                    <div><strong style="color: #00e676;">Confidence:</strong> <span id="welcomeConfidence">-</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- High Security Mode Status -->
+        <div id="highSecurityStatus" style="display: none; margin-top: 0; padding: 1rem; background: rgba(255, 193, 7, 0.1); border: 1px solid rgba(255, 193, 7, 0.3); border-radius: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div style="flex: 1;">
+                    <strong style="color: #ffc107;"><i class="fas fa-shield-alt"></i> High Security Mode Active</strong>
+                    <div style="font-size: 0.875rem; color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem;">
+                        <div><strong style="color: #00e676;">User:</strong> <span id="hsUserName">-</span> | <span id="hsUserEmail">-</span></div>
+                        <div style="margin-top: 0.25rem;">
+                            Session ID: <span id="sessionIdDisplay">-</span> | 
+                            Started: <span id="sessionStartTime">-</span> | 
+                            Status: <span id="sessionStatus" style="color: #00e676;">Active</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="countdownContainer" class="hidden">
+                    <div style="color: #ff3b30; font-weight: 600; font-size: 1.1rem;">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        Face not detected - Logging out in <span id="countdownTimer">30</span>s
+                    </div>
+                </div>
+            </div>
+            <!-- Hidden video element for continuous verification -->
+            <video id="hsVideoElement" autoplay playsinline style="display: none; width: 320px; height: 240px;"></video>
+            <canvas id="hsCanvasElement" style="display: none;"></canvas>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-card-title">Tasks Completed</div>
+                    <i class="fas fa-check-circle stat-card-icon"></i>
+                </div>
+                <div class="stat-card-value" id="tasksCompleted">0</div>
+                <div class="stat-card-change">+12% from last week</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-card-title">Active Projects</div>
+                    <i class="fas fa-folder-open stat-card-icon"></i>
+                </div>
+                <div class="stat-card-value" id="activeProjects">3</div>
+                <div class="stat-card-change">2 in progress</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-card-title">Login Sessions</div>
+                    <i class="fas fa-user-check stat-card-icon"></i>
+                </div>
+                <div class="stat-card-value" id="loginSessions">1</div>
+                <div class="stat-card-change">Current session active</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-card-title">Security Level</div>
+                    <i class="fas fa-shield-alt stat-card-icon"></i>
+                </div>
+                <div class="stat-card-value" id="securityLevel">High</div>
+                <div class="stat-card-change">Face recognition enabled</div>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div class="main-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-tasks"></i> My Tasks</div>
+                        <span class="card-action" onclick="addTask()">+ Add Task</span>
+                    </div>
+                    <ul class="task-list" id="taskList">
+                        <li class="task-item">
+                            <input type="checkbox" class="task-checkbox" onchange="updateTaskCount()">
+                            <div class="task-content">
+                                <div class="task-title">Complete project documentation</div>
+                                <div class="task-description">Write comprehensive docs for the face recognition system</div>
+                            </div>
+                        </li>
+                        <li class="task-item">
+                            <input type="checkbox" class="task-checkbox" onchange="updateTaskCount()">
+                            <div class="task-content">
+                                <div class="task-title">Review security settings</div>
+                                <div class="task-description">Check and update authentication preferences</div>
+                            </div>
+                        </li>
+                        <li class="task-item">
+                            <input type="checkbox" class="task-checkbox" checked onchange="updateTaskCount()">
+                            <div class="task-content">
+                                <div class="task-title">Test login functionality</div>
+                                <div class="task-description">Verify face recognition login works correctly</div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-clock"></i> Recent Activity</div>
+                        <span class="card-action">View All</span>
+                    </div>
+                    <div id="activityList">
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="fas fa-sign-in-alt"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">Successfully logged in</div>
+                                <div class="activity-time" id="loginTime">Just now</div>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="fas fa-user-check"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">Face authentication verified</div>
+                                <div class="activity-time">Just now</div>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">Security session started</div>
+                                <div class="activity-time">Just now</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-bolt"></i> Quick Actions</div>
+                    </div>
+                    <div class="quick-actions">
+                        <a href="login.html" class="action-btn">
+                            <i class="fas fa-redo"></i>
+                            <span>Re-authenticate</span>
+                        </a>
+                        <a href="registration.html" class="action-btn">
+                            <i class="fas fa-user-plus"></i>
+                            <span>Add User</span>
+                        </a>
+                        <a href="index.html" class="action-btn">
+                            <i class="fas fa-home"></i>
+                            <span>Home</span>
+                        </a>
+                        <button class="action-btn" onclick="showSettings()">
+                            <i class="fas fa-cog"></i>
+                            <span>Settings</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-info-circle"></i> Account Info</div>
+                    </div>
+                    <div style="padding: 1rem;">
+                        <div style="margin-bottom: 1rem;">
+                            <div style="font-size: 0.875rem; color: rgba(255,255,255,0.7); margin-bottom: 0.25rem;">User ID</div>
+                            <div style="color: #00e676; font-weight: 500;" id="userId">-</div>
+                        </div>
+                        <div style="margin-bottom: 1rem;">
+                            <div style="font-size: 0.875rem; color: rgba(255,255,255,0.7); margin-bottom: 0.25rem;">Authentication Method</div>
+                            <div style="color: #00e676; font-weight: 500;">Face Recognition</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.875rem; color: rgba(255,255,255,0.7); margin-bottom: 0.25rem;">Confidence Score</div>
+                            <div style="color: #00e676; font-weight: 500;" id="confidenceScore">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check if user is authenticated
+        function checkAuthentication() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const hasUrlParams = urlParams.get('name') && urlParams.get('email') && urlParams.get('user_id');
+            const hasLocalStorage = localStorage.getItem('userName') && localStorage.getItem('userEmail') && localStorage.getItem('userId');
+            
+            if (!hasUrlParams && !hasLocalStorage) {
+                // No authentication data found, redirect to login
+                alert('Please login first');
+                window.location.href = 'login.html';
+                return false;
+            }
+            return true;
+        }
+
+        // Load user data from URL parameters or localStorage
+        function loadUserData() {
+            // First check authentication
+            if (!checkAuthentication()) {
+                return;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // Get data from URL parameters (preferred - most recent login)
+            let userName = urlParams.get('name');
+            let userEmail = urlParams.get('email');
+            let userId = urlParams.get('user_id');
+            let confidence = urlParams.get('confidence');
+
+            // Fallback to localStorage if URL params not available
+            if (!userName) userName = localStorage.getItem('userName');
+            if (!userEmail) userEmail = localStorage.getItem('userEmail');
+            if (!userId) userId = localStorage.getItem('userId');
+            if (!confidence) confidence = localStorage.getItem('confidence');
+
+            // Final fallback (shouldn't happen if authenticated)
+            if (!userName || !userEmail || !userId) {
+                console.error('User data not found');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Store in localStorage for persistence
+            localStorage.setItem('userName', userName);
+            localStorage.setItem('userEmail', userEmail);
+            localStorage.setItem('userId', userId);
+            if (confidence) {
+                localStorage.setItem('confidence', confidence);
+            }
+
+            // Update UI with real user data
+            document.getElementById('userName').textContent = userName;
+            document.getElementById('userEmail').textContent = userEmail;
+            document.getElementById('welcomeName').textContent = userName;
+            document.getElementById('welcomeEmail').textContent = userEmail;
+            document.getElementById('welcomeUserId').textContent = userId;
+            document.getElementById('userId').textContent = userId;
+            
+            // Calculate and display confidence percentage
+            let confidencePercent = 100;
+            if (confidence) {
+                confidencePercent = Math.round(parseFloat(confidence) * 100);
+                document.getElementById('confidenceScore').textContent = confidencePercent + '%';
+                document.getElementById('welcomeConfidence').textContent = confidencePercent + '%';
+            } else {
+                document.getElementById('confidenceScore').textContent = '100%';
+                document.getElementById('welcomeConfidence').textContent = '100%';
+            }
+
+            // Update login time with actual timestamp
+            const now = new Date();
+            document.getElementById('loginTime').textContent = now.toLocaleString();
+
+            // Update activity feed with real login info
+            updateActivityFeed(userName, userEmail);
+        }
+
+        // Update activity feed with real user data
+        function updateActivityFeed(userName, userEmail) {
+            const activityList = document.getElementById('activityList');
+            const now = new Date();
+            
+            // Update first activity item with real user info
+            const loginActivity = activityList.querySelector('.activity-item');
+            if (loginActivity) {
+                const activityTitle = loginActivity.querySelector('.activity-title');
+                if (activityTitle) {
+                    activityTitle.textContent = `Successfully logged in as ${userName}`;
+                }
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                performLogout();
+            }
+        }
+
+        function performLogout() {
+            // Stop high security session if active
+            stopHighSecuritySession();
+            stopHighSecurityCamera();
+            
+            // Clear all user data
+            localStorage.removeItem('userName');
+            localStorage.removeItem('userEmail');
+            localStorage.removeItem('userId');
+            localStorage.removeItem('confidence');
+            localStorage.removeItem('sessionId');
+            localStorage.removeItem('sessionStartTime');
+            localStorage.removeItem('highSecurityMode');
+            
+            // Reset buttons
+            document.getElementById('logoutBtn').style.display = 'block';
+            document.getElementById('sessionCloseBtn').style.display = 'none';
+            
+            // Redirect to login page
+            window.location.href = 'login.html';
+        }
+
+        function updateTaskCount() {
+            const checkboxes = document.querySelectorAll('.task-checkbox');
+            const completed = Array.from(checkboxes).filter(cb => cb.checked).length;
+            document.getElementById('tasksCompleted').textContent = completed;
+        }
+
+        function addTask() {
+            const taskTitle = prompt('Enter task title:');
+            if (taskTitle) {
+                const taskList = document.getElementById('taskList');
+                const taskItem = document.createElement('li');
+                taskItem.className = 'task-item';
+                taskItem.innerHTML = `
+                    <input type="checkbox" class="task-checkbox" onchange="updateTaskCount()">
+                    <div class="task-content">
+                        <div class="task-title">${taskTitle}</div>
+                        <div class="task-description">New task</div>
+                    </div>
+                `;
+                taskList.insertBefore(taskItem, taskList.firstChild);
+            }
+        }
+
+        function showSettings() {
+            alert('Settings feature coming soon!');
+        }
+
+        // High Security Mode Functions
+        let highSecuritySessionId = null;
+        let highSecurityVerificationInterval = null;
+        let sessionStartTime = null;
+        let hsVideoStream = null;
+        let hsVideoElement = null;
+        let hsCanvasElement = null;
+
+        async function initializeHighSecurityMode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const isHighSecurity = urlParams.get('high_security') === 'true' || localStorage.getItem('highSecurityMode') === 'true';
+            
+            if (isHighSecurity) {
+                // HIGH SECURITY MODE - Show welcome section + high security status
+                highSecuritySessionId = urlParams.get('session_id') || localStorage.getItem('sessionId');
+                sessionStartTime = urlParams.get('session_start') || localStorage.getItem('sessionStartTime') || new Date().toISOString();
+                
+                if (highSecuritySessionId) {
+                    localStorage.setItem('sessionId', highSecuritySessionId);
+                    localStorage.setItem('sessionStartTime', sessionStartTime);
+                    localStorage.setItem('highSecurityMode', 'true');
+                    
+                    // Show welcome section (with user details)
+                    document.getElementById('standardWelcomeSection').style.display = 'block';
+                    
+                    // Show high security status banner below welcome section
+                    document.getElementById('highSecurityStatus').style.display = 'block';
+                    document.getElementById('sessionIdDisplay').textContent = highSecuritySessionId.substring(0, 20) + '...';
+                    document.getElementById('sessionStartTime').textContent = new Date(sessionStartTime).toLocaleTimeString();
+                    
+                    // Show user name and email in high security banner
+                    const userName = localStorage.getItem('userName') || 'User';
+                    const userEmail = localStorage.getItem('userEmail') || '';
+                    document.getElementById('hsUserName').textContent = userName;
+                    document.getElementById('hsUserEmail').textContent = userEmail;
+                    
+                    // Hide logout button, show session close button
+                    document.getElementById('logoutBtn').style.display = 'none';
+                    document.getElementById('sessionCloseBtn').style.display = 'block';
+                    
+                    // Initialize camera for continuous verification
+                    await startHighSecurityCamera();
+                    
+                    // Start background verification
+                    startBackgroundVerification();
+                }
+            } else {
+                // STANDARD MODE - One-time login, no continuous detection
+                // Show welcome section
+                document.getElementById('standardWelcomeSection').style.display = 'block';
+                
+                // Hide high security status completely (use display: none)
+                document.getElementById('highSecurityStatus').style.display = 'none';
+                document.getElementById('countdownContainer').style.display = 'none';
+                
+                // Show logout button, hide session close button
+                document.getElementById('logoutBtn').style.display = 'block';
+                document.getElementById('sessionCloseBtn').style.display = 'none';
+                
+                // Make sure high security mode is cleared
+                localStorage.removeItem('highSecurityMode');
+                localStorage.removeItem('sessionId');
+                localStorage.removeItem('sessionStartTime');
+                
+                // Stop any running high security processes
+                if (highSecurityVerificationInterval) {
+                    clearInterval(highSecurityVerificationInterval);
+                    highSecurityVerificationInterval = null;
+                }
+                if (countdownTimer) {
+                    clearInterval(countdownTimer);
+                    countdownTimer = null;
+                }
+                stopHighSecurityCamera();
+            }
+        }
+
+        async function startHighSecurityCamera() {
+            try {
+                hsVideoElement = document.getElementById('hsVideoElement');
+                hsCanvasElement = document.getElementById('hsCanvasElement');
+                
+                // Request camera access
+                hsVideoStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    }
+                });
+                
+                hsVideoElement.srcObject = hsVideoStream;
+                
+                hsVideoElement.addEventListener('loadedmetadata', () => {
+                    hsCanvasElement.width = hsVideoElement.videoWidth;
+                    hsCanvasElement.height = hsVideoElement.videoHeight;
+                });
+                
+                console.log('High security camera started');
+            } catch (error) {
+                console.error('Error starting camera for high security mode:', error);
+                alert('Camera access required for high security mode. Please allow camera permissions.');
+            }
+        }
+
+        let countdownTimer = null;
+        let countdownSeconds = 30;
+
+        async function startBackgroundVerification() {
+            if (!highSecuritySessionId) return;
+            
+            // Verify every 5 seconds
+            highSecurityVerificationInterval = setInterval(async () => {
+                try {
+                    // Capture frame from video
+                    if (!hsVideoElement || !hsCanvasElement || hsVideoElement.readyState !== 4) {
+                        return; // Video not ready
+                    }
+                    
+                    const canvasCtx = hsCanvasElement.getContext('2d');
+                    canvasCtx.drawImage(hsVideoElement, 0, 0, hsCanvasElement.width, hsCanvasElement.height);
+                    const imageData = hsCanvasElement.toDataURL('image/jpeg', 0.9);
+                    
+                    // Send verification request
+                    const response = await fetch('http://localhost:5001/high_security/verify', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: highSecuritySessionId,
+                            image_data: imageData
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.logged_out) {
+                        // Session expired - auto logout without confirmation
+                        clearInterval(highSecurityVerificationInterval);
+                        clearInterval(countdownTimer);
+                        stopHighSecurityCamera();
+                        alert('Session expired: ' + (result.message || 'Face not detected for 30 seconds'));
+                        performLogout();
+                    } else if (result.face_detected && result.verified) {
+                        // Face verified - session active
+                        document.getElementById('sessionStatus').textContent = 'Active';
+                        document.getElementById('sessionStatus').style.color = '#00e676';
+                        document.getElementById('countdownContainer').classList.add('hidden');
+                        // Reset countdown
+                        if (countdownTimer) {
+                            clearInterval(countdownTimer);
+                            countdownTimer = null;
+                        }
+                        countdownSeconds = 30;
+                    } else if (!result.face_detected) {
+                        // Face not detected - start 30 second countdown
+                        if (!countdownTimer) {
+                            document.getElementById('countdownContainer').classList.remove('hidden');
+                            document.getElementById('sessionStatus').textContent = 'Warning';
+                            document.getElementById('sessionStatus').style.color = '#ffc107';
+                            
+                            countdownSeconds = result.countdown !== undefined ? Math.ceil(result.countdown) : 30;
+                            document.getElementById('countdownTimer').textContent = countdownSeconds;
+                            
+                            // Start countdown timer
+                            countdownTimer = setInterval(() => {
+                                countdownSeconds--;
+                                document.getElementById('countdownTimer').textContent = countdownSeconds;
+                                
+                                if (countdownSeconds <= 0) {
+                                    // Time's up - auto logout without confirmation
+                                    clearInterval(countdownTimer);
+                                    clearInterval(highSecurityVerificationInterval);
+                                    alert('Face not detected for 30 seconds. Logging out automatically.');
+                                    performLogout();
+                                }
+                            }, 1000);
+                        } else {
+                            // Update countdown from server response
+                            if (result.countdown !== undefined) {
+                                countdownSeconds = Math.ceil(result.countdown);
+                                document.getElementById('countdownTimer').textContent = countdownSeconds;
+                            }
+                        }
+                    } else if (!result.verified) {
+                        // Face mismatch - auto logout without confirmation
+                        clearInterval(highSecurityVerificationInterval);
+                        clearInterval(countdownTimer);
+                        stopHighSecurityCamera();
+                        alert('Face mismatch detected. Logging out for security.');
+                        performLogout();
+                    }
+                } catch (error) {
+                    console.error('Background verification error:', error);
+                }
+            }, 5000);
+        }
+
+        function stopHighSecurityCamera() {
+            if (hsVideoStream) {
+                hsVideoStream.getTracks().forEach(track => track.stop());
+                hsVideoStream = null;
+            }
+            if (hsVideoElement) {
+                hsVideoElement.srcObject = null;
+            }
+        }
+
+        function closeSession() {
+            if (confirm('Are you sure you want to close the high security session? You will remain logged in.')) {
+                // Stop high security session
+                stopHighSecuritySession();
+                
+                // After closing session, switch to standard mode (stay on dashboard)
+                localStorage.removeItem('highSecurityMode');
+                localStorage.removeItem('sessionId');
+                localStorage.removeItem('sessionStartTime');
+                
+                // Keep welcome section visible
+                document.getElementById('standardWelcomeSection').style.display = 'block';
+                
+                // Show logout button, hide session close button
+                document.getElementById('logoutBtn').style.display = 'block';
+                document.getElementById('sessionCloseBtn').style.display = 'none';
+                
+                // Hide high security status and countdown
+                document.getElementById('highSecurityStatus').style.display = 'none';
+                document.getElementById('countdownContainer').style.display = 'none';
+                
+                // Stop camera
+                stopHighSecurityCamera();
+                
+                // Show success message
+                alert('High security session closed. You are now in standard mode.');
+            }
+        }
+
+        function stopHighSecuritySession() {
+            if (highSecurityVerificationInterval) {
+                clearInterval(highSecurityVerificationInterval);
+                highSecurityVerificationInterval = null;
+            }
+            
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            
+            stopHighSecurityCamera();
+            
+            if (highSecuritySessionId) {
+                // Call stop endpoint
+                fetch('http://localhost:5001/high_security/stop', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        session_id: highSecuritySessionId
+                    })
+                }).catch(err => console.error('Error stopping session:', err));
+            }
+            
+            localStorage.removeItem('sessionId');
+            localStorage.removeItem('sessionStartTime');
+            localStorage.removeItem('highSecurityMode');
+            highSecuritySessionId = null;
+        }
+
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            // Load and display real user data
+            loadUserData();
+            updateTaskCount();
+            
+            // Initialize high security mode if active (this will set correct button visibility)
+            initializeHighSecurityMode();
+            
+            // Ensure correct UI visibility based on mode
+            const isHighSecurity = localStorage.getItem('highSecurityMode') === 'true';
+            if (isHighSecurity) {
+                // High security mode - show welcome section + high security banner
+                document.getElementById('standardWelcomeSection').style.display = 'block';
+                document.getElementById('logoutBtn').style.display = 'none';
+                document.getElementById('sessionCloseBtn').style.display = 'block';
+                document.getElementById('highSecurityStatus').style.display = 'block';
+            } else {
+                // Standard mode - show welcome section only, hide high security elements
+                document.getElementById('standardWelcomeSection').style.display = 'block';
+                document.getElementById('logoutBtn').style.display = 'block';
+                document.getElementById('sessionCloseBtn').style.display = 'none';
+                document.getElementById('highSecurityStatus').style.display = 'none';
+                document.getElementById('countdownContainer').style.display = 'none';
+            }
+            
+            // Log user data for debugging
+            console.log('Dashboard loaded with user data:', {
+                name: localStorage.getItem('userName'),
+                email: localStorage.getItem('userEmail'),
+                userId: localStorage.getItem('userId'),
+                confidence: localStorage.getItem('confidence'),
+                highSecurityMode: localStorage.getItem('highSecurityMode'),
+                sessionId: localStorage.getItem('sessionId')
+            });
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (highSecurityVerificationInterval) {
+                clearInterval(highSecurityVerificationInterval);
+            }
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+            }
+            stopHighSecurityCamera();
+        });
+    </script>
+</body>
+</html>
+

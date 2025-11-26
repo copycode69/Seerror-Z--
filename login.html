@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Authentication System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #000000 25%, #001f0d, #00261a, #000000 75%);
+            color: #fff;
+            overflow-x: hidden;
+            line-height: 1.6;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                45deg, 
+                transparent 0px, 
+                transparent 2px, 
+                rgba(0, 230, 118, 0.03) 2px,
+                rgba(0, 230, 118, 0.03) 4px
+            );
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        .container {
+            background: 
+                linear-gradient(135deg, rgba(0, 8, 8, 0.98) 0%, rgba(0, 12, 8, 0.95) 50%, rgba(0, 8, 8, 0.98) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 255, 136, 0.03) 2px,
+                    rgba(0, 255, 136, 0.03) 4px
+                );
+            border: 2px solid #00ff88;
+            box-shadow: 
+                0 0 0 2px rgba(0, 255, 136, 0.4),
+                0 0 60px rgba(0, 255, 136, 0.2),
+                inset 0 0 50px rgba(0, 0, 0, 0.8);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            margin: 20px auto;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent, 
+                #00ff88, 
+                #00b4d8,
+                #00ff88, 
+                transparent
+            );
+            z-index: 101;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 2;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            border-radius: 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            border-left: 3px solid rgba(0, 255, 136, 0.6);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-family: 'Fira Code', monospace;
+            background: rgba(0, 8, 8, 0.7);
+            color: #00ff88;
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 0.9rem;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.1),
+                0 0 15px rgba(0, 255, 136, 0.15);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 20, 10, 0.8);
+            border-left-color: #00ff88;
+            border-left-width: 4px;
+            color: #00ffcc;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.3),
+                0 0 30px rgba(0, 255, 136, 0.3);
+            transform: translateX(4px);
+        }
+
+        .nav-btn i {
+            color: #00b4d8;
+            transition: color 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .nav-btn:hover i {
+            color: #00ff88;
+        }
+
+        .nav-btn.secondary {
+            border-color: rgba(0, 180, 216, 0.4);
+            border-left-color: rgba(0, 180, 216, 0.6);
+            color: #00b4d8;
+        }
+
+        .nav-btn.secondary:hover {
+            border-left-color: #00b4d8;
+            color: #00ffcc;
+        }
+
+        h1 {
+            color: #00ff88;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+            position: relative;
+            z-index: 2;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 15px;
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            border-left: 3px solid rgba(0, 255, 136, 0.6);
+            background: rgba(0, 8, 8, 0.7);
+            color: #00ff88;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.1),
+                0 0 15px rgba(0, 255, 136, 0.15);
+        }
+
+        .mode-btn.active {
+            background: rgba(0, 20, 10, 0.8);
+            border-left-color: #00ff88;
+            border-left-width: 4px;
+            color: #00ffcc;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.3),
+                0 0 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .mode-btn:hover:not(.active) {
+            background: rgba(0, 20, 10, 0.6);
+            border-left-color: #00b4d8;
+            transform: translateX(2px);
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 20px auto;
+            border: 2px solid rgba(0, 255, 136, 0.4);
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        #videoElement,
+        #videoElementHS {
+            width: 100%;
+            display: block;
+        }
+
+        #canvasElement,
+        #canvasElementHS {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .status-indicator {
+            text-align: center;
+            margin: 15px 0;
+            font-weight: 600;
+            padding: 12px;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .status-ready {
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .status-detecting {
+            background: rgba(0, 180, 216, 0.1);
+            color: #00b4d8;
+            border: 1px solid rgba(0, 180, 216, 0.3);
+        }
+
+        .status-success {
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .status-error {
+            background: rgba(255, 68, 68, 0.1);
+            color: #ff4444;
+            border: 1px solid rgba(255, 68, 68, 0.3);
+        }
+
+        .status-warning {
+            background: rgba(255, 193, 7, 0.1);
+            color: #ffc107;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .countdown {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff4444;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 68, 68, 0.1);
+            border: 1px solid rgba(255, 68, 68, 0.3);
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            z-index: 2;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border-radius: 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 255, 136, 0.4);
+            border-left: 3px solid rgba(0, 255, 136, 0.6);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-family: 'Fira Code', monospace;
+            background: rgba(0, 8, 8, 0.7);
+            color: #00ff88;
+            font-weight: 600;
+            font-size: 16px;
+            margin-top: 10px;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.1),
+                0 0 15px rgba(0, 255, 136, 0.15);
+        }
+
+        button:hover:not(:disabled) {
+            background: rgba(0, 20, 10, 0.8);
+            border-left-color: #00ff88;
+            border-left-width: 4px;
+            color: #00ffcc;
+            box-shadow: 
+                inset 0 0 0 1px rgba(0, 255, 136, 0.3),
+                0 0 30px rgba(0, 255, 136, 0.3);
+            transform: translateX(4px);
+        }
+
+        button:disabled {
+            background: rgba(0, 8, 8, 0.3);
+            color: rgba(255, 255, 255, 0.3);
+            cursor: not-allowed;
+            transform: none;
+            border-color: rgba(0, 255, 136, 0.1);
+        }
+
+        .user-info {
+            background: rgba(0, 255, 136, 0.1);
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            position: relative;
+            z-index: 2;
+        }
+
+        .user-info.show {
+            display: block;
+        }
+
+        .user-info h3 {
+            margin-bottom: 10px;
+            color: #00ff88;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .user-info p {
+            color: #ffffff;
+            margin: 8px 0;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .user-info strong {
+            color: #00b4d8;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #00ff88;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 20, 10, 0.7);
+            border: 1.5px solid rgba(0, 255, 136, 0.25);
+            color: #ffffff;
+            font-size: 16px;
+            font-family: 'Fira Code', monospace;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #00ff88;
+            background: rgba(0, 40, 20, 0.8);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+        }
+
+        input[type="text"]::placeholder {
+            color: rgba(0, 255, 136, 0.5);
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .page-header h1 {
+            margin-bottom: 10px;
+        }
+
+        .page-description {
+            color: rgba(255, 255, 255, 0.7);
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .mode-selector {
+                flex-direction: column;
+            }
+
+            .nav-buttons {
+                flex-direction: column;
+            }
+
+            .nav-btn {
+                width: 100%;
+            }
+        }
+    </style>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-analytics-compat.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="nav-buttons">
+            <a href="index.html" class="nav-btn">
+                <i class="fas fa-home"></i>
+                Back to Home
+            </a>
+            <a href="registration.html" class="nav-btn secondary">
+                <i class="fas fa-user-plus"></i>
+                Register
+            </a>
+        </div>
+        
+        <div class="page-header">
+            <h1>🔐 Face Authentication System</h1>
+            <p class="page-description">Choose your authentication mode and verify your identity</p>
+        </div>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" id="standardModeBtn" onclick="selectMode('standard')">
+                Standard Login
+            </button>
+            <button class="mode-btn" id="highSecurityModeBtn" onclick="selectMode('high_security')">
+                High Security Mode
+            </button>
+        </div>
+
+        <div id="standardMode">
+            <div class="video-container">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvasElement"></canvas>
+            </div>
+
+            <div id="statusIndicator" class="status-indicator status-ready" style="display: none;">
+            </div>
+
+            <button type="button" id="startCameraBtn">Start Camera</button>
+            <button type="button" id="loginBtn" disabled>Login with Face</button>
+
+            <div id="userInfo" class="user-info">
+                <h3>✅ Authentication Successful!</h3>
+                <p><strong>Name:</strong> <span id="userName"></span></p>
+                <p><strong>Email:</strong> <span id="userEmail"></span></p>
+                <p><strong>Confidence:</strong> <span id="userConfidence"></span>%</p>
+            </div>
+        </div>
+
+        <div id="highSecurityMode" class="hidden">
+            <div class="form-group">
+                <label for="userId">User ID:</label>
+                <input type="text" id="userId" name="userId" placeholder="Enter your user ID">
+            </div>
+
+            <div class="video-container">
+                <video id="videoElementHS" autoplay playsinline></video>
+                <canvas id="canvasElementHS"></canvas>
+            </div>
+
+            <div id="statusIndicatorHS" class="status-indicator status-ready" style="display: none;">
+            </div>
+
+            <div id="countdownDisplay" class="countdown hidden"></div>
+
+            <button type="button" id="startCameraBtnHS">Start Camera</button>
+            <button type="button" id="startSessionBtn" disabled>Start High Security Session</button>
+            <button type="button" id="stopSessionBtn" disabled>Stop Session</button>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyCNuBvLTIdnJbW7tRaf84yZr5vas95GISQ",
+            authDomain: "seerror-z.firebaseapp.com",
+            projectId: "seerror-z",
+            storageBucket: "seerror-z.firebasestorage.app",
+            messagingSenderId: "559941383678",
+            appId: "1:559941383678:web:2c20ce77ba145648c97caf",
+            measurementId: "G-P82KS6B004"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const analytics = firebase.analytics();
+
+        let currentMode = 'standard';
+        let camera = null;
+        let cameraHS = null;
+        let faceDetection = null;
+        let faceDetectionHS = null;
+        let verificationInterval = null;
+        let sessionId = null;
+
+        function selectMode(mode) {
+            currentMode = mode;
+            
+            if (mode === 'standard') {
+                document.getElementById('standardMode').classList.remove('hidden');
+                document.getElementById('highSecurityMode').classList.add('hidden');
+                document.getElementById('standardModeBtn').classList.add('active');
+                document.getElementById('highSecurityModeBtn').classList.remove('active');
+            } else {
+                document.getElementById('standardMode').classList.add('hidden');
+                document.getElementById('highSecurityMode').classList.remove('hidden');
+                document.getElementById('standardModeBtn').classList.remove('active');
+                document.getElementById('highSecurityModeBtn').classList.add('active');
+            }
+        }
+
+        // Standard Mode Functions
+        function initializeFaceDetection(video, canvas, callback) {
+            const faceDetection = new FaceDetection({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`;
+                }
+            });
+
+            faceDetection.setOptions({
+                model: 'short',
+                minDetectionConfidence: 0.5
+            });
+
+            faceDetection.onResults(callback);
+            return faceDetection;
+        }
+
+        function onStandardFaceDetection(results) {
+            const canvas = document.getElementById('canvasElement');
+            const canvasCtx = canvas.getContext('2d');
+            
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+            if (results.detections.length > 0) {
+                for (const detection of results.detections) {
+                    const x = detection.boundingBox.xCenter * canvas.width;
+                    const y = detection.boundingBox.yCenter * canvas.height;
+                    const width = detection.boundingBox.width * canvas.width;
+                    const height = detection.boundingBox.height * canvas.height;
+
+                    canvasCtx.strokeStyle = '#00ff00';
+                    canvasCtx.lineWidth = 2;
+                    canvasCtx.strokeRect(
+                        x - width / 2,
+                        y - height / 2,
+                        width,
+                        height
+                    );
+                }
+            }
+            canvasCtx.restore();
+        }
+
+        // Start camera for standard mode
+        document.getElementById('startCameraBtn').addEventListener('click', async () => {
+            try {
+                updateStatus('Starting camera...', 'detecting');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    }
+                });
+
+                const videoElement = document.getElementById('videoElement');
+                videoElement.srcObject = stream;
+                videoElement.addEventListener('loadedmetadata', () => {
+                    const canvas = document.getElementById('canvasElement');
+                    canvas.width = videoElement.videoWidth;
+                    canvas.height = videoElement.videoHeight;
+                });
+
+                faceDetection = initializeFaceDetection(videoElement, document.getElementById('canvasElement'), onStandardFaceDetection);
+                
+                camera = new Camera(videoElement, {
+                    onFrame: async () => {
+                        await faceDetection.send({ image: videoElement });
+                    },
+                    width: 640,
+                    height: 480
+                });
+                camera.start();
+
+                document.getElementById('startCameraBtn').disabled = true;
+                document.getElementById('loginBtn').disabled = false;
+                updateStatus('Camera ready - Click login to authenticate', 'ready');
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                updateStatus('Error accessing camera. Please allow camera permissions.', 'error');
+            }
+        });
+
+        // Login button
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const canvas = document.getElementById('canvasElement');
+            const imageData = canvas.toDataURL('image/jpeg', 0.9);
+            
+            updateStatus('Authenticating...', 'detecting');
+            document.getElementById('loginBtn').disabled = true;
+
+            try {
+                const response = await fetch('http://localhost:5001/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ image_data: imageData })
+                });
+
+                const result = await response.json();
+
+                if (result.authenticated) {
+                    updateStatus('Authentication successful! Redirecting...', 'success');
+                    
+                    // Store user data in localStorage
+                    localStorage.setItem('userName', result.user.name);
+                    localStorage.setItem('userEmail', result.user.email);
+                    localStorage.setItem('userId', result.user.user_id);
+                    localStorage.setItem('confidence', result.user.confidence);
+                    
+                    // Redirect to dashboard after a short delay
+                    setTimeout(() => {
+                        window.location.href = `dashboard.html?name=${encodeURIComponent(result.user.name)}&email=${encodeURIComponent(result.user.email)}&user_id=${encodeURIComponent(result.user.user_id)}&confidence=${encodeURIComponent(result.user.confidence)}`;
+                    }, 1500);
+                } else {
+                    updateStatus('Authentication failed: ' + (result.message || 'Face not recognized'), 'error');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                updateStatus('Error connecting to server', 'error');
+            } finally {
+                document.getElementById('loginBtn').disabled = false;
+            }
+        });
+
+        // High Security Mode Functions
+        function onHSFaceDetection(results) {
+            const canvas = document.getElementById('canvasElementHS');
+            const canvasCtx = canvas.getContext('2d');
+            
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+            if (results.detections.length > 0) {
+                for (const detection of results.detections) {
+                    const x = detection.boundingBox.xCenter * canvas.width;
+                    const y = detection.boundingBox.yCenter * canvas.height;
+                    const width = detection.boundingBox.width * canvas.width;
+                    const height = detection.boundingBox.height * canvas.height;
+
+                    canvasCtx.strokeStyle = '#00ff00';
+                    canvasCtx.lineWidth = 2;
+                    canvasCtx.strokeRect(
+                        x - width / 2,
+                        y - height / 2,
+                        width,
+                        height
+                    );
+                }
+            }
+            canvasCtx.restore();
+        }
+
+        // Start camera for high security mode
+        document.getElementById('startCameraBtnHS').addEventListener('click', async () => {
+            try {
+                updateStatusHS('Starting camera...', 'detecting');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    }
+                });
+
+                const videoElement = document.getElementById('videoElementHS');
+                videoElement.srcObject = stream;
+                videoElement.addEventListener('loadedmetadata', () => {
+                    const canvas = document.getElementById('canvasElementHS');
+                    canvas.width = videoElement.videoWidth;
+                    canvas.height = videoElement.videoHeight;
+                });
+
+                faceDetectionHS = initializeFaceDetection(videoElement, document.getElementById('canvasElementHS'), onHSFaceDetection);
+                
+                cameraHS = new Camera(videoElement, {
+                    onFrame: async () => {
+                        await faceDetectionHS.send({ image: videoElement });
+                    },
+                    width: 640,
+                    height: 480
+                });
+                cameraHS.start();
+
+                document.getElementById('startCameraBtnHS').disabled = true;
+                document.getElementById('startSessionBtn').disabled = false;
+                updateStatusHS('Camera ready - Start session to begin continuous verification', 'ready');
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                updateStatusHS('Error accessing camera. Please allow camera permissions.', 'error');
+            }
+        });
+
+        // Start high security session
+        document.getElementById('startSessionBtn').addEventListener('click', async () => {
+            const userId = document.getElementById('userId').value;
+            if (!userId) {
+                updateStatusHS('Please enter User ID', 'error');
+                return;
+            }
+
+            const canvas = document.getElementById('canvasElementHS');
+            const imageData = canvas.toDataURL('image/jpeg', 0.9);
+            
+            updateStatusHS('Starting session...', 'detecting');
+            document.getElementById('startSessionBtn').disabled = true;
+
+            try {
+                const response = await fetch('http://localhost:5001/high_security/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        image_data: imageData
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success && result.authenticated) {
+                    sessionId = result.session_id;
+                    
+                    // Store user data and session info
+                    localStorage.setItem('userName', result.user.name);
+                    localStorage.setItem('userEmail', result.user.email);
+                    localStorage.setItem('userId', result.user.user_id);
+                    localStorage.setItem('confidence', result.user.confidence);
+                    localStorage.setItem('sessionId', sessionId);
+                    localStorage.setItem('highSecurityMode', 'true');
+                    localStorage.setItem('sessionStartTime', new Date().toISOString());
+                    
+                    updateStatusHS('High security mode activated! Redirecting to dashboard...', 'success');
+                    
+                    // Redirect to dashboard with session info
+                    setTimeout(() => {
+                        window.location.href = `dashboard.html?name=${encodeURIComponent(result.user.name)}&email=${encodeURIComponent(result.user.email)}&user_id=${encodeURIComponent(result.user.user_id)}&confidence=${encodeURIComponent(result.user.confidence)}&session_id=${encodeURIComponent(sessionId)}&high_security=true`;
+                    }, 1500);
+                } else {
+                    updateStatusHS('Failed to start session: ' + (result.message || result.error || 'Unknown error'), 'error');
+                    document.getElementById('startSessionBtn').disabled = false;
+                }
+            } catch (error) {
+                console.error('Start session error:', error);
+                updateStatusHS('Error connecting to server', 'error');
+                document.getElementById('startSessionBtn').disabled = false;
+            }
+        });
+
+        // Continuous verification function
+        async function verifyFaceContinuous() {
+            if (!sessionId) return;
+
+            const canvas = document.getElementById('canvasElementHS');
+            const imageData = canvas.toDataURL('image/jpeg', 0.9);
+
+            try {
+                const response = await fetch('http://localhost:5001/high_security/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        image_data: imageData
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.logged_out) {
+                    updateStatusHS('Session expired - Auto logged out', 'error');
+                    document.getElementById('countdownDisplay').classList.add('hidden');
+                    document.getElementById('stopSessionBtn').disabled = true;
+                    document.getElementById('startSessionBtn').disabled = false;
+                    clearInterval(verificationInterval);
+                    sessionId = null;
+                } else if (result.face_detected && result.verified) {
+                    updateStatusHS('Face verified - Session active', 'success');
+                    document.getElementById('countdownDisplay').classList.add('hidden');
+                } else if (!result.face_detected && result.countdown !== undefined) {
+                    updateStatusHS('Face not detected - Countdown started', 'warning');
+                    document.getElementById('countdownDisplay').textContent = 
+                        `Logging out in: ${Math.ceil(result.countdown)} seconds`;
+                    document.getElementById('countdownDisplay').classList.remove('hidden');
+                } else if (!result.face_detected) {
+                    updateStatusHS('Face not detected', 'warning');
+                }
+            } catch (error) {
+                console.error('Verification error:', error);
+            }
+        }
+
+        // Stop session
+        document.getElementById('stopSessionBtn').addEventListener('click', async () => {
+            if (!sessionId) return;
+
+            try {
+                await fetch('http://localhost:5001/high_security/stop', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+
+                clearInterval(verificationInterval);
+                sessionId = null;
+                updateStatusHS('Session stopped', 'ready');
+                document.getElementById('countdownDisplay').classList.add('hidden');
+                document.getElementById('stopSessionBtn').disabled = true;
+                document.getElementById('startSessionBtn').disabled = false;
+            } catch (error) {
+                console.error('Stop session error:', error);
+            }
+        });
+
+        function updateStatus(message, type) {
+            const statusIndicator = document.getElementById('statusIndicator');
+            statusIndicator.textContent = message;
+            statusIndicator.className = `status-indicator status-${type}`;
+            statusIndicator.style.display = 'block';
+        }
+
+        function updateStatusHS(message, type) {
+            const statusIndicator = document.getElementById('statusIndicatorHS');
+            statusIndicator.textContent = message;
+            statusIndicator.className = `status-indicator status-${type}`;
+            statusIndicator.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
+
