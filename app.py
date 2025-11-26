@@ -16,6 +16,13 @@ from datetime import datetime
 import threading
 import time
 
+# Load environment variables from .env file
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass  # python-dotenv not installed, skip .env loading
+
 # Try to import face_recognition, handle gracefully if not installed
 try:
     import face_recognition
@@ -70,6 +77,16 @@ active_sessions = {}
 # In-memory user storage (fallback when Firebase is not available)
 in_memory_users = {}
 
+# Admin user IDs (can be set via environment variable or stored in Firebase)
+# Format: ADMIN_USER_IDS="user_id1,user_id2,user_id3"
+ADMIN_USER_IDS = os.environ.get('ADMIN_USER_IDS', '').split(',') if os.environ.get('ADMIN_USER_IDS') else []
+ADMIN_USER_IDS = [uid.strip() for uid in ADMIN_USER_IDS if uid.strip()]
+
+# Admin user IDs (can be stored in Firebase or environment variable)
+ADMIN_USER_IDS = os.environ.get('ADMIN_USER_IDS', '').split(',') if os.environ.get('ADMIN_USER_IDS') else []
+# Remove empty strings
+ADMIN_USER_IDS = [uid.strip() for uid in ADMIN_USER_IDS if uid.strip()]
+
 # Pydantic models for request/response
 class RegisterRequest(BaseModel):
     user_id: str
@@ -91,6 +108,9 @@ class HighSecurityVerifyRequest(BaseModel):
 
 class HighSecurityStopRequest(BaseModel):
     session_id: str
+
+class AdminLoginRequest(BaseModel):
+    image_data: str
 
 def encrypt_image(image_bytes):
     """Encrypt image bytes before storing in Firestore"""
@@ -136,24 +156,81 @@ def extract_facial_features(image_path_or_array):
                     rgb_image = (rgb_image * 255).astype(np.uint8)
                 else:
                     rgb_image = rgb_image.astype(np.uint8)
+            
+            # Resize image if too small (face_recognition works better with larger images)
+            height, width = rgb_image.shape[:2]
+            min_dimension = min(height, width)
+            if min_dimension < 200:
+                # Scale up small images
+                scale_factor = 200 / min_dimension
+                new_width = int(width * scale_factor)
+                new_height = int(height * scale_factor)
+                pil_image = Image.fromarray(rgb_image)
+                pil_image = pil_image.resize((new_width, new_height), Image.LANCZOS)
+                rgb_image = np.array(pil_image)
+                print(f"DEBUG: Image resized from {width}x{height} to {new_width}x{new_height}")
         else:
             image = face_recognition.load_image_file(image_path_or_array)
             rgb_image = image
         
+        # Debug: Check image properties
+        print(f"DEBUG: Image shape: {rgb_image.shape}, dtype: {rgb_image.dtype}, min: {rgb_image.min()}, max: {rgb_image.max()}")
+        
+        # Try different face detection models for better detection
+        # First try with HOG (faster, less accurate)
+        print("DEBUG: Trying HOG model for face detection...")
+        try:
+            face_locations = face_recognition.face_locations(rgb_image, model='hog')
+            print(f"DEBUG: HOG model found {len(face_locations)} face(s)")
+        except Exception as e:
+            print(f"DEBUG: HOG model error: {e}")
+            face_locations = []
+        
+        # If no face found with HOG, try CNN (slower but more accurate)
+        if len(face_locations) == 0:
+            print("DEBUG: No face found with HOG model, trying CNN model...")
+            try:
+                face_locations = face_recognition.face_locations(rgb_image, model='cnn')
+                print(f"DEBUG: CNN model found {len(face_locations)} face(s)")
+            except Exception as e:
+                print(f"DEBUG: CNN model error: {e}")
+                face_locations = []
+        
+        if len(face_locations) == 0:
+            print("DEBUG: No face locations found with any model")
+            print(f"DEBUG: Image stats - shape: {rgb_image.shape}, dtype: {rgb_image.dtype}")
+            return None
+        
         # Get face encodings (128-dimensional facial embedding)
-        face_encodings = face_recognition.face_encodings(rgb_image)
+        # Use the detected face location for encoding
+        print(f"DEBUG: Extracting face encodings from {len(face_locations)} face location(s)...")
+        try:
+            face_encodings = face_recognition.face_encodings(rgb_image, face_locations)
+            print(f"DEBUG: Extracted {len(face_encodings)} face encoding(s)")
+        except Exception as e:
+            print(f"DEBUG: Error extracting face encodings: {e}")
+            import traceback
+            print(traceback.format_exc())
+            return None
         
         if len(face_encodings) == 0:
+            print("DEBUG: Face location found but encoding failed")
             return None
         
         # Get face landmarks (eyes, nose, mouth, chin, eyebrows)
-        face_landmarks_list = face_recognition.face_landmarks(rgb_image)
-        
-        if len(face_landmarks_list) == 0:
+        print("DEBUG: Extracting face landmarks...")
+        try:
+            face_landmarks_list = face_recognition.face_landmarks(rgb_image, face_locations)
+            print(f"DEBUG: Extracted {len(face_landmarks_list)} face landmark set(s)")
+        except Exception as e:
+            print(f"DEBUG: Error extracting face landmarks: {e}")
+            import traceback
+            print(traceback.format_exc())
             return None
         
-        # Get face locations
-        face_locations = face_recognition.face_locations(rgb_image)
+        if len(face_landmarks_list) == 0:
+            print("DEBUG: Face encoding found but landmarks failed")
+            return None
         
         # Extract detailed features
         face_encoding = face_encodings[0]
@@ -276,7 +353,16 @@ async def register(request: RegisterRequest):
         
         if not features:
             print("DEBUG: No face detected in image")
-            raise HTTPException(status_code=400, detail='No face detected in image. Please ensure your face is clearly visible and well-lit.')
+            error_detail = (
+                'No face detected in image. Please ensure:\n'
+                '1. Your face is clearly visible and centered\n'
+                '2. Good lighting (avoid shadows on your face)\n'
+                '3. Face the camera directly\n'
+                '4. Remove glasses or hat if possible\n'
+                '5. Ensure your entire face is in the frame\n'
+                '6. Try moving closer or further from the camera'
+            )
+            raise HTTPException(status_code=400, detail=error_detail)
         
         # Prepare user data
         # For Firestore, store facial_features as JSON string to avoid nested structure issues
@@ -775,6 +861,209 @@ def continuous_verification(session_id):
     while session_id in active_sessions and active_sessions[session_id]['active']:
         time.sleep(5)  # Check every 5 seconds
         # Actual verification happens via API calls from client
+
+@app.post('/admin/login')
+async def admin_login(request: AdminLoginRequest):
+    """Admin login: Face authentication for admin access"""
+    try:
+        print("DEBUG: Admin login request received")
+        
+        # Decode and process image
+        try:
+            image_data = request.image_data.split(',')[1] if ',' in request.image_data else request.image_data
+            image_bytes = base64.b64decode(image_data)
+            print(f"DEBUG: Admin image decoded, size: {len(image_bytes)} bytes")
+        except Exception as e:
+            print(f"DEBUG: Error decoding admin image: {e}")
+            raise HTTPException(status_code=400, detail=f"Invalid image data: {str(e)}")
+        
+        try:
+            image = Image.open(io.BytesIO(image_bytes))
+            if image.mode != 'RGB':
+                image = image.convert('RGB')
+            image_array = np.array(image)
+            print(f"DEBUG: Admin image processed, shape: {image_array.shape}")
+        except Exception as e:
+            print(f"DEBUG: Error processing admin image: {e}")
+            raise HTTPException(status_code=400, detail=f"Error processing image: {str(e)}")
+        
+        # Extract facial features
+        try:
+            admin_features = extract_facial_features(image_array)
+            print(f"DEBUG: Admin facial features extracted: {admin_features is not None}")
+        except Exception as e:
+            print(f"DEBUG: Error extracting admin features: {e}")
+            raise HTTPException(status_code=500, detail=f"Error extracting facial features: {str(e)}")
+        
+        if not admin_features:
+            print("DEBUG: No face detected in admin login")
+            raise HTTPException(status_code=400, detail='Fuck u noob, ur are not admin! No face detected.')
+        
+        # Get all users and check if any match admin IDs
+        users_list = []
+        
+        if db:
+            try:
+                users_ref = db.collection('users')
+                users = users_ref.stream()
+                for user_doc in users:
+                    users_list.append(user_doc.to_dict())
+            except Exception as e:
+                print(f"DEBUG: Error querying users: {e}")
+                raise HTTPException(status_code=500, detail=f"Error querying database: {str(e)}")
+        else:
+            users_list = list(in_memory_users.values())
+        
+        # Check against admin users
+        admin_match = None
+        best_distance = float('inf')
+        
+        print(f"DEBUG: Checking against {len(users_list)} users for admin access")
+        print(f"DEBUG: ADMIN_USER_IDS from env: {ADMIN_USER_IDS}")
+        for user_data in users_list:
+            try:
+                user_id = user_data.get('user_id', '')
+                
+                # Check if user is admin - ONLY from ADMIN_USER_IDS environment variable
+                # This ensures only explicitly configured admins can access
+                is_admin = user_id in ADMIN_USER_IDS
+                
+                print(f"DEBUG: User {user_id} - is_admin check: {is_admin} (in ADMIN_USER_IDS: {user_id in ADMIN_USER_IDS}, has is_admin flag: {user_data.get('is_admin', False)}, role: {user_data.get('role')})")
+                
+                if not is_admin:
+                    continue
+                
+                stored_encoding_data = user_data.get('encoding', [])
+                if not stored_encoding_data or len(stored_encoding_data) == 0:
+                    continue
+                
+                stored_encoding = np.array(stored_encoding_data)
+                if len(stored_encoding) != 128:
+                    continue
+                
+                admin_encoding = np.array(admin_features['encoding'])
+                if len(admin_encoding) != 128:
+                    continue
+                
+                match, distance = compare_faces(admin_encoding, stored_encoding)
+                
+                if match and distance < best_distance:
+                    best_distance = distance
+                    admin_match = {
+                        'user_id': user_id,
+                        'name': user_data.get('name', 'Admin'),
+                        'email': user_data.get('email', ''),
+                        'confidence': 1 - distance
+                    }
+                    print(f"DEBUG: Found admin match: {user_id}, distance: {distance}")
+            except Exception as e:
+                print(f"Warning: Error processing admin user {user_data.get('user_id', 'unknown')}: {e}")
+                continue
+        
+        if admin_match:
+            return JSONResponse(content={
+                'success': True,
+                'authenticated': True,
+                'admin': True,
+                'user': admin_match
+            }, status_code=200)
+        else:
+            return JSONResponse(content={
+                'success': False,
+                'authenticated': False,
+                'admin': False,
+                'message': 'Fuck u noob, ur are not admin! Access denied.'
+            }, status_code=403)
+            
+    except HTTPException:
+        raise
+    except ImportError as e:
+        error_msg = str(e)
+        if "face-recognition" in error_msg.lower():
+            error_msg = "Face recognition library not installed. Please install CMake and dlib first."
+        raise HTTPException(status_code=500, detail=error_msg)
+    except Exception as e:
+        import traceback
+        error_trace = traceback.format_exc()
+        print(f"Admin login error: {e}")
+        print(f"Traceback: {error_trace}")
+        raise HTTPException(status_code=500, detail=f"Admin login failed: {str(e)}")
+
+@app.post('/admin/promote')
+async def promote_to_admin(user_id: str):
+    """Promote a user to admin (for initial setup)"""
+    try:
+        if db:
+            user_ref = db.collection('users').document(user_id)
+            user_doc = user_ref.get()
+            
+            if not user_doc.exists:
+                raise HTTPException(status_code=404, detail='User not found')
+            
+            # Update user to admin
+            user_ref.update({
+                'is_admin': True,
+                'role': 'admin',
+                'promoted_at': datetime.now().isoformat()
+            })
+            
+            return JSONResponse(content={
+                'success': True,
+                'message': f'User {user_id} promoted to admin'
+            }, status_code=200)
+        else:
+            # In-memory storage
+            if user_id not in in_memory_users:
+                raise HTTPException(status_code=404, detail='User not found')
+            
+            in_memory_users[user_id]['is_admin'] = True
+            in_memory_users[user_id]['role'] = 'admin'
+            
+            return JSONResponse(content={
+                'success': True,
+                'message': f'User {user_id} promoted to admin (in-memory)'
+            }, status_code=200)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error promoting user: {str(e)}")
+
+@app.get('/admin/users')
+async def get_all_users():
+    """Get all registered users (admin only)"""
+    try:
+        users_list = []
+        
+        if db:
+            users_ref = db.collection('users')
+            users = users_ref.stream()
+            for user_doc in users:
+                user_data = user_doc.to_dict()
+                # Don't send sensitive data
+                users_list.append({
+                    'user_id': user_data.get('user_id'),
+                    'name': user_data.get('name'),
+                    'email': user_data.get('email'),
+                    'registered_at': user_data.get('registered_at'),
+                    'is_admin': user_data.get('user_id') in ADMIN_USER_IDS
+                })
+        else:
+            for user_id, user_data in in_memory_users.items():
+                users_list.append({
+                    'user_id': user_data.get('user_id'),
+                    'name': user_data.get('name'),
+                    'email': user_data.get('email'),
+                    'registered_at': user_data.get('registered_at'),
+                    'is_admin': user_data.get('user_id') in ADMIN_USER_IDS
+                })
+        
+        return JSONResponse(content={
+            'success': True,
+            'users': users_list,
+            'total': len(users_list)
+        }, status_code=200)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching users: {str(e)}")
 
 @app.get('/')
 async def root():

@@ -13,6 +13,9 @@ firebase-admin>=6.2.0
 # Security
 cryptography>=41.0.7
 
+# Environment variables
+python-dotenv>=1.0.0
+
 # Face recognition
 # Note: dlib should be installed via conda: conda install -c conda-forge dlib
 # Then install face-recognition via pip

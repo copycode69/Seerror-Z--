@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Seerror Z++</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #000000 25%, #1a001a, #2a002a, #000000 75%);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                45deg, 
+                transparent 0px, 
+                transparent 2px, 
+                rgba(255, 0, 255, 0.03) 2px,
+                rgba(255, 0, 255, 0.03) 4px
+            );
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid rgba(255, 0, 255, 0.3);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #ff00ff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logout-btn {
+            background: rgba(255, 59, 48, 0.2);
+            border: 1px solid rgba(255, 59, 48, 0.5);
+            color: #ff3b30;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 59, 48, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Login Screen */
+        #loginScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+        }
+
+        .login-card {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid rgba(255, 0, 255, 0.3);
+            border-radius: 16px;
+            padding: 3rem;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(255, 0, 255, 0.2);
+        }
+
+        .login-card h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #ff00ff;
+        }
+
+        .login-card p {
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 2rem;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 2rem auto;
+            border: 2px solid rgba(255, 0, 255, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .video-container video,
+        .video-container canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .status-indicator {
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .status-ready {
+            background: rgba(0, 230, 118, 0.2);
+            border: 1px solid rgba(0, 230, 118, 0.5);
+            color: #00e676;
+        }
+
+        .status-detecting {
+            background: rgba(255, 193, 7, 0.2);
+            border: 1px solid rgba(255, 193, 7, 0.5);
+            color: #ffc107;
+        }
+
+        .status-success {
+            background: rgba(0, 230, 118, 0.2);
+            border: 1px solid rgba(0, 230, 118, 0.5);
+            color: #00e676;
+        }
+
+        .status-error {
+            background: rgba(255, 59, 48, 0.2);
+            border: 1px solid rgba(255, 59, 48, 0.5);
+            color: #ff3b30;
+        }
+
+        button {
+            background: rgba(255, 0, 255, 0.2);
+            border: 1px solid rgba(255, 0, 255, 0.5);
+            color: #ff00ff;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 0.5rem;
+        }
+
+        button:hover:not(:disabled) {
+            background: rgba(255, 0, 255, 0.3);
+            border-color: rgba(255, 0, 255, 0.7);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 0, 255, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Admin Dashboard */
+        #adminDashboard {
+            display: none;
+        }
+
+        .admin-header {
+            background: rgba(255, 0, 255, 0.1);
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .admin-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .admin-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 0, 255, 0.2);
+            border: 2px solid rgba(255, 0, 255, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #ff00ff;
+        }
+
+        .admin-details h3 {
+            color: #ff00ff;
+            margin-bottom: 0.25rem;
+        }
+
+        .admin-details p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.875rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 0, 255, 0.2);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #ff00ff;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .users-table-container {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 0, 255, 0.2);
+            border-radius: 12px;
+            padding: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            color: #ff00ff;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: rgba(255, 0, 255, 0.1);
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            color: #ff00ff;
+            font-weight: 600;
+            border-bottom: 2px solid rgba(255, 0, 255, 0.3);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        tr:hover {
+            background: rgba(255, 0, 255, 0.05);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-admin {
+            background: rgba(255, 0, 255, 0.2);
+            color: #ff00ff;
+            border: 1px solid rgba(255, 0, 255, 0.5);
+        }
+
+        .badge-user {
+            background: rgba(0, 230, 118, 0.2);
+            color: #00e676;
+            border: 1px solid rgba(0, 230, 118, 0.5);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            background: rgba(255, 0, 255, 0.1);
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            color: #ff00ff;
+        }
+
+        .btn-danger {
+            background: rgba(255, 59, 48, 0.1);
+            border-color: rgba(255, 59, 48, 0.3);
+            color: #ff3b30;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .login-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen">
+        <div class="login-card">
+            <h2><i class="fas fa-shield-alt"></i> Admin Access</h2>
+            <p>Face authentication required to access admin panel</p>
+            
+            <div class="video-container">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvasElement"></canvas>
+            </div>
+
+            <div id="statusIndicator" class="status-indicator status-ready" style="display: none;">
+            </div>
+
+            <button type="button" id="startCameraBtn">
+                <i class="fas fa-video"></i> Start Camera
+            </button>
+            <button type="button" id="adminLoginBtn" disabled>
+                <i class="fas fa-sign-in-alt"></i> Authenticate with Face
+            </button>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard">
+        <div class="header">
+            <h1><i class="fas fa-user-shield"></i> Admin Panel - Seerror Z++</h1>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+
+        <div class="container">
+            <div class="admin-header">
+                <div class="admin-info">
+                    <div class="admin-avatar">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="admin-details">
+                        <h3 id="adminName">Admin</h3>
+                        <p id="adminEmail">admin@seerrorz.com</p>
+                    </div>
+                </div>
+                <div>
+                    <button onclick="refreshUsers()">
+                        <i class="fas fa-sync-alt"></i> Refresh Users
+                    </button>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalUsers">0</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="adminUsers">0</div>
+                    <div class="stat-label">Admin Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="regularUsers">0</div>
+                    <div class="stat-label">Regular Users</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="activeSessions">0</div>
+                    <div class="stat-label">Active Sessions</div>
+                </div>
+            </div>
+
+            <div class="users-table-container">
+                <h2 class="section-title">
+                    <i class="fas fa-users"></i> Registered Users
+                </h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Registered</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 2rem;">
+                                Loading users...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let camera = null;
+        let faceDetection = null;
+        let capturedImageData = null;
+        let adminAuthenticated = false;
+
+        // Check if already authenticated
+        function checkAdminAuth() {
+            const adminAuth = localStorage.getItem('adminAuthenticated');
+            const adminData = localStorage.getItem('adminData');
+            
+            if (adminAuth === 'true' && adminData) {
+                try {
+                    const admin = JSON.parse(adminData);
+                    showAdminDashboard(admin);
+                } catch (e) {
+                    console.error('Error parsing admin data:', e);
+                    localStorage.removeItem('adminAuthenticated');
+                    localStorage.removeItem('adminData');
+                }
+            }
+        }
+
+        function initializeFaceDetection(video, canvas, callback) {
+            const faceDetection = new FaceDetection({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`;
+                }
+            });
+
+            faceDetection.setOptions({
+                model: 'short',
+                minDetectionConfidence: 0.5
+            });
+
+            faceDetection.onResults(callback);
+            return faceDetection;
+        }
+
+        function onFaceDetection(results) {
+            const canvas = document.getElementById('canvasElement');
+            const canvasCtx = canvas.getContext('2d');
+            
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+            if (results.detections.length > 0) {
+                for (const detection of results.detections) {
+                    const x = detection.boundingBox.xCenter * canvas.width;
+                    const y = detection.boundingBox.yCenter * canvas.height;
+                    const width = detection.boundingBox.width * canvas.width;
+                    const height = detection.boundingBox.height * canvas.height;
+
+                    canvasCtx.strokeStyle = '#ff00ff';
+                    canvasCtx.lineWidth = 3;
+                    canvasCtx.strokeRect(
+                        x - width / 2,
+                        y - height / 2,
+                        width,
+                        height
+                    );
+                }
+                updateStatus('Face detected - Ready to authenticate', 'status-ready');
+            } else {
+                updateStatus('Position your face in front of the camera', 'status-ready');
+            }
+            canvasCtx.restore();
+        }
+
+        function updateStatus(message, className) {
+            const statusIndicator = document.getElementById('statusIndicator');
+            statusIndicator.textContent = message;
+            statusIndicator.className = `status-indicator ${className}`;
+            statusIndicator.style.display = 'block';
+        }
+
+        // Start camera
+        document.getElementById('startCameraBtn').addEventListener('click', async () => {
+            try {
+                updateStatus('Starting camera...', 'status-detecting');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    }
+                });
+
+                const videoElement = document.getElementById('videoElement');
+                videoElement.srcObject = stream;
+                videoElement.addEventListener('loadedmetadata', () => {
+                    const canvas = document.getElementById('canvasElement');
+                    canvas.width = videoElement.videoWidth;
+                    canvas.height = videoElement.videoHeight;
+                });
+
+                faceDetection = initializeFaceDetection(videoElement, document.getElementById('canvasElement'), onFaceDetection);
+                
+                camera = new Camera(videoElement, {
+                    onFrame: async () => {
+                        await faceDetection.send({ image: videoElement });
+                    },
+                    width: 640,
+                    height: 480
+                });
+                camera.start();
+
+                document.getElementById('startCameraBtn').disabled = true;
+                document.getElementById('adminLoginBtn').disabled = false;
+                updateStatus('Camera ready - Click authenticate to access admin panel', 'status-ready');
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                updateStatus('Error accessing camera. Please allow camera permissions.', 'status-error');
+            }
+        });
+
+        // Admin login
+        document.getElementById('adminLoginBtn').addEventListener('click', async () => {
+            const canvas = document.getElementById('canvasElement');
+            const imageData = canvas.toDataURL('image/jpeg', 0.9);
+            
+            updateStatus('Authenticating admin access...', 'status-detecting');
+            document.getElementById('adminLoginBtn').disabled = true;
+
+            try {
+                const response = await fetch('http://localhost:5001/admin/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ image_data: imageData })
+                });
+
+                // Check if response is OK
+                if (!response.ok) {
+                    // Try to parse error message
+                    let errorMessage = 'Access denied';
+                    try {
+                        const errorResult = await response.json();
+                        errorMessage = errorResult.detail || errorResult.message || 'Access denied';
+                    } catch (e) {
+                        // If JSON parsing fails, try to get text
+                        try {
+                            errorMessage = await response.text();
+                        } catch (e2) {
+                            errorMessage = `Error ${response.status}: ${response.statusText}`;
+                        }
+                    }
+                    updateStatus(errorMessage, 'status-error');
+                    document.getElementById('adminLoginBtn').disabled = false;
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (result.success && result.authenticated && result.admin) {
+                    updateStatus('Admin access granted!', 'status-success');
+                    
+                    // Store admin authentication
+                    localStorage.setItem('adminAuthenticated', 'true');
+                    localStorage.setItem('adminData', JSON.stringify(result.user));
+                    
+                    // Show admin dashboard
+                    setTimeout(() => {
+                        showAdminDashboard(result.user);
+                        loadUsers();
+                    }, 1000);
+                } else {
+                    const errorMsg = result.message || result.detail || 'Admin face not recognized';
+                    updateStatus(errorMsg, 'status-error');
+                    document.getElementById('adminLoginBtn').disabled = false;
+                }
+            } catch (error) {
+                console.error('Admin login error:', error);
+                updateStatus('Error connecting to server: ' + error.message, 'status-error');
+                document.getElementById('adminLoginBtn').disabled = false;
+            }
+        });
+
+        function showAdminDashboard(admin) {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('adminDashboard').style.display = 'block';
+            
+            document.getElementById('adminName').textContent = admin.name || 'Admin';
+            document.getElementById('adminEmail').textContent = admin.email || 'admin@seerrorz.com';
+            
+            // Stop camera
+            if (camera) {
+                camera.stop();
+            }
+            if (faceDetection) {
+                const videoElement = document.getElementById('videoElement');
+                if (videoElement.srcObject) {
+                    videoElement.srcObject.getTracks().forEach(track => track.stop());
+                }
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('http://localhost:5001/admin/users');
+                const result = await response.json();
+
+                if (result.success) {
+                    displayUsers(result.users);
+                    updateStats(result.users);
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+                document.getElementById('usersTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 2rem; color: #ff3b30;">
+                            Error loading users. Please try again.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function displayUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 2rem;">
+                            No users registered yet.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = users.map(user => {
+                const registeredDate = user.registered_at ? 
+                    new Date(user.registered_at).toLocaleDateString() : 'N/A';
+                const isAdmin = user.is_admin;
+                
+                return `
+                    <tr>
+                        <td>${user.user_id}</td>
+                        <td>${user.name || 'N/A'}</td>
+                        <td>${user.email || 'N/A'}</td>
+                        <td>
+                            <span class="badge ${isAdmin ? 'badge-admin' : 'badge-user'}">
+                                ${isAdmin ? 'Admin' : 'User'}
+                            </span>
+                        </td>
+                        <td>${registeredDate}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn-small" onclick="viewUser('${user.user_id}')">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                ${!isAdmin ? `
+                                    <button class="btn-small btn-danger" onclick="deleteUser('${user.user_id}')">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateStats(users) {
+            const totalUsers = users.length;
+            const adminUsers = users.filter(u => u.is_admin).length;
+            const regularUsers = totalUsers - adminUsers;
+
+            document.getElementById('totalUsers').textContent = totalUsers;
+            document.getElementById('adminUsers').textContent = adminUsers;
+            document.getElementById('regularUsers').textContent = regularUsers;
+            document.getElementById('activeSessions').textContent = '0'; // Can be updated with real session count
+        }
+
+        function refreshUsers() {
+            loadUsers();
+        }
+
+        function viewUser(userId) {
+            alert(`View user details for: ${userId}\n\nFeature coming soon!`);
+        }
+
+        function deleteUser(userId) {
+            if (confirm(`Are you sure you want to delete user ${userId}?`)) {
+                alert(`Delete user: ${userId}\n\nFeature coming soon!`);
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout from admin panel?')) {
+                localStorage.removeItem('adminAuthenticated');
+                localStorage.removeItem('adminData');
+                location.reload();
+            }
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAdminAuth();
+        });
+    </script>
+</body>
+</html>
+
