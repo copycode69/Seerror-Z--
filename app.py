@@ -1,3 +1,7 @@
+import warnings
+# Suppress pkg_resources deprecation warning from face_recognition_models
+warnings.filterwarnings('ignore', message='.*pkg_resources is deprecated.*', category=UserWarning)
+
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -67,7 +71,11 @@ if ENCRYPTION_KEY_ENV:
 else:
     # Generate new key (for development only)
     ENCRYPTION_KEY = Fernet.generate_key()
-    print("Warning: Using auto-generated encryption key. Set ENCRYPTION_KEY environment variable for production!")
+    # Only show warning in development (not in production)
+    if os.environ.get('ENVIRONMENT') != 'production':
+        print("⚠️  Warning: Using auto-generated encryption key. Set ENCRYPTION_KEY environment variable for production!")
+        print("   To set it, create a .env file with: ENCRYPTION_KEY=<your-base64-key>")
+        print("   Generate a key with: python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'")
 
 cipher_suite = Fernet(ENCRYPTION_KEY)
 
